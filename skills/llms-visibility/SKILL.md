@@ -156,7 +156,15 @@ Static Markdown at the site root, format from llmstxt.org:
 
 llmstxt.org requires only the H1; the summary, sections, and link lists are optional.
 
-Curate: it's a README for a person pointing an agent at the site, not a sitemap. Keep the root file to a few thousand tokens, and move full lists to per-section files (`/docs/llms.txt`, `/blog/llms.txt`) that the root links to. Make links absolute and point them at the `.md` versions. Link to the file from the site's pages; agents fetch it only when something points them to it. Keep it to plain links and descriptions, nothing that reads like an instruction: a file written for LLMs is a prompt-injection surface.
+Curate: it's a README for a person pointing an agent at the site, not a sitemap. Keep the root file to a few thousand tokens, and move full lists to per-section files (`/docs/llms.txt`, `/blog/llms.txt`) that the root links to. Make links absolute and point them at the `.md` versions. Keep it to plain links and descriptions, nothing that reads like an instruction: a file written for LLMs is a prompt-injection surface.
+
+Advertise the closest index that covers each page with `rel="describedby"`, as shown in the [llms.txt proposal](https://llmstxt.org/#proposal). For HTML, add this in the `<head>`:
+
+```html
+<link rel="describedby" href="/llms.txt" />
+```
+
+You can also append `</llms.txt>; rel="describedby"` to the HTTP `Link` header from step 4. Keep the existing links in that header. The header works on Markdown responses too. If you publish `/docs/llms.txt`, use that target for pages under `/docs/`.
 
 `/llms-full.txt` is the whole site's text in one file. Shipping it is the owner's choice on any kind of site, so ask. Recommend it for developer docs (an agent ingests the whole API in one fetch) and wherever the build can generate it from the same source as the pages. Recommend skipping it if someone would have to maintain it by hand.
 
@@ -207,5 +215,5 @@ One line per step, in the same order:
 4. The HTML carries `<link rel="alternate" type="text/markdown">`, and `curl -I` on the HTML shows `Link: <…>; rel="alternate"; type="text/markdown"` pointing at the `.md`. `curl -I` on the `.md` shows `Link: <…>; rel="alternate"; type="text/html"` pointing back at the HTML, plus `rel="canonical"` with the absolute HTML URL.
 5. `curl -H "Accept: text/markdown" https://site.example/some-page` returns Markdown with `Vary: Accept`; `Accept: text/html, text/markdown;q=0.5` and `Accept: text/markdown;q=0, text/html` return HTML; `Accept: image/png` returns `406`.
 6. If analytics were set up: the logs split each provider's crawler from its on-demand fetcher.
-7. `/llms.txt` exists, starts with an H1, stays within a few thousand tokens, links to absolute `.md` URLs, and is linked from the site; `/llms-full.txt` is shipped, or deliberately skipped.
+7. `/llms.txt` exists, starts with an H1, stays within a few thousand tokens, links to absolute `.md` URLs, and is linked from the site. Fetch a covered page with `curl -si https://site.example/docs/start` and check for `rel="describedby"` pointing to its index in the HTML `<head>` or HTTP `Link` header. `/llms-full.txt` is shipped or deliberately skipped.
 8. Every `curl` line above passes. Any finding from `acceptmarkdown.com` or `isitagentready.com` was re-run with `curl` before it was acted on.
