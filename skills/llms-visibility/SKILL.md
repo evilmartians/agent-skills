@@ -66,7 +66,7 @@ Then, in the HTML itself:
 
 ### 3. Serve `.md` routes for every content page
 
-For every page at `/path`, also serve clean Markdown at `/path.md` (`/index.md` for the root). Everything below points here.
+Serve clean Markdown at `/path.md` for an extensionless URL like `/path`. The [llms.txt proposal](https://llmstxt.org/#proposal) allows `/docs/page.html.md` or `/docs/page.md` for `/docs/page.html`, and `/docs/index.md` or `/docs/index.html.md` for `/docs/`. Use the URL your site serves in the discovery links below.
 
 ```typescript
 if (url.pathname.endsWith('.md')) {
@@ -141,7 +141,7 @@ Don't substitute Search Console's Generative AI report or Bing Webmaster Tools' 
 
 ### 7. Ship `/llms.txt`, then decide on `/llms-full.txt`
 
-Static Markdown at the site root, format from llmstxt.org:
+Publish the Markdown index at the site root, or under a section such as `/docs/llms.txt` for pages under `/docs/`. This example shows a site-wide index.
 
 ```markdown
 # Site Name
@@ -156,7 +156,9 @@ Static Markdown at the site root, format from llmstxt.org:
 
 llmstxt.org requires only the H1; the summary, sections, and link lists are optional.
 
-Curate `/llms.txt` like a README. Keep it to a few thousand tokens and link to section indexes (`/docs/llms.txt`, `/blog/llms.txt`) for longer lists. Inside each index, use absolute URLs for section indexes and `.md` pages. Keep descriptions plain and free of instructions to reduce the risk of prompt injection.
+Curate `/llms.txt` like a README. Keep it to a few thousand tokens and link to section indexes (`/docs/llms.txt`, `/blog/llms.txt`) for longer lists. Inside each index, prefer absolute URLs for section indexes and `.md` pages so the links still work when someone copies the file. Keep descriptions plain and free of instructions to reduce the risk of prompt injection.
+
+[Version 2.1](https://llmstxt.org/#format) also allows relative entries. Resolve them against an optional standalone `Base URL: https://site.example/docs/` line near the top of the file, or against the URL the index was fetched from if that line is absent. External URLs stay absolute.
 
 **Link each page to the closest published `llms.txt`** with [`rel="describedby"`](https://llmstxt.org/#proposal). For `/docs/start`, use `/docs/llms.txt` if it exists. Otherwise fall back to `/llms.txt`.
 
@@ -221,5 +223,5 @@ One line per step, in the same order:
 4. The HTML carries `<link rel="alternate" type="text/markdown">`, and `curl -I` on the HTML shows `Link: <…>; rel="alternate"; type="text/markdown"` pointing at the `.md`. `curl -I` on the `.md` shows `Link: <…>; rel="alternate"; type="text/html"` pointing back at the HTML, plus `rel="canonical"` with the absolute HTML URL.
 5. `curl -H "Accept: text/markdown" https://site.example/some-page` returns Markdown with `Vary: Accept`; `Accept: text/html, text/markdown;q=0.5` and `Accept: text/markdown;q=0, text/html` return HTML; `Accept: image/png` returns `406`.
 6. If analytics were set up: the logs split each provider's crawler from its on-demand fetcher.
-7. For each index, fetch a page it covers with `curl -sSi https://site.example/docs/start`. Check the HTML `<head>` and the HTTP `Link` header for `rel="describedby"`. Either form works. If both are present, they should point to the same, most specific index. Fetch that URL (e.g. `curl -sSi https://site.example/docs/llms.txt`) and expect `200` with Markdown starting with an H1. `/llms.txt` stays within a few thousand tokens and links to absolute `.md` URLs. `/llms-full.txt` is shipped or deliberately skipped.
+7. For each index, fetch a page it covers with `curl -sSi https://site.example/docs/start`. Check the HTML `<head>` and the HTTP `Link` header for `rel="describedby"`. Either form works. If both are present, they should point to the same, most specific index. Fetch that URL (e.g. `curl -sSi https://site.example/docs/llms.txt`) and expect `200` with Markdown starting with an H1. `/llms.txt` stays within a few thousand tokens and links to Markdown pages or section indexes. If entries are relative, verify where they resolve. `/llms-full.txt` is shipped or deliberately skipped.
 8. Every `curl` line above passes. Any finding from `acceptmarkdown.com` or `isitagentready.com` was re-run with `curl` before it was acted on.
